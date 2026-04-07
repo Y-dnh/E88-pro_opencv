@@ -45,11 +45,16 @@ class FrameViewer:
         if self._config.show_fps:
             fps_text = f"FPS: {len(self._fps_history)}"
             cv2.putText(canvas, fps_text, (40, 80), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 255, 0), 4)
+        help_text = "[F] Front Cam  |  [R] Bottom Cam  |  [Q] Quit"
+        cv2.putText(canvas, help_text, (40, self._screen_height - 40), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 200, 255), 3)
         cv2.imshow(self._config.window_title, canvas)
 
-    def should_quit(self) -> bool:
-        """Return True when the user pressed q."""
-        return (cv2.waitKey(1) & 0xFF) == ord("q")
+    def get_key(self) -> str | None:
+        """Return the pressed key as a string or None."""
+        key = cv2.waitKey(1) & 0xFF
+        if key != 255:
+            return chr(key).lower()
+        return None
 
     def close(self) -> None:
         """Destroy OpenCV windows."""

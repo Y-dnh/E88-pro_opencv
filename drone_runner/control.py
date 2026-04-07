@@ -13,6 +13,8 @@ from .models import AppConfig
 
 
 CONTROL_OPEN_RTS: bytes = bytes((0xCC, 0x5A, 0x01, 0x82, 0x02, 0x36, 0xB7))
+CONTROL_FRONT_CAM: bytes = bytes((0xCC, 0x5A, 0x01, 0x82, 0x02, 0x38, 0xB9))
+CONTROL_REAR_CAM: bytes = bytes((0xCC, 0x5A, 0x01, 0x82, 0x02, 0x39, 0xB8))
 CTP_SIGNATURE: bytes = b"CTP:"
 TOPIC_VIDEO_PARAM: str = "VIDEO_PARAM"
 TOPIC_OPEN_RT_STREAM: str = "OPEN_RT_STREAM"
@@ -106,6 +108,37 @@ def send_open_rts(control_sock: socket.socket, config: AppConfig, label: str) ->
         f"{label} to {config.device.drone_ip}:{config.device.udp_control_port} "
         f"({len(CONTROL_OPEN_RTS)} bytes)"
     )
+
+
+def send_switch_camera(
+    control_sock: socket.socket, 
+    tcp_sock: socket.socket,
+    config: AppConfig, 
+    camera: str
+) -> None:
+    """Send the UDP and TCP commands to switch between front and rear cameras (PIP)."""
+    params = {
+        "format": str(config.stream.format),
+        "w": str(config.stream.width),
+        "h": str(config.stream.height),
+        "fps": str(config.stream.fps),
+    }
+
+    if camera.lower() == "rear" or camera.lower() == "bottom":
+        send_ctp(tcp_sock, "CLOSE_RT_STREAM", {"status": "1"})
+        time.sleep(0.1)
+        send_ctp(tcp_sock, "OPEN_PULL_RT_STREAM", params)
+        packet = CONTROL_REAR_CAM
+        label = "Switched to REAR/BOTTOM camera"
+    else:
+        send_ctp(tcp_sock, "CLOSE_PULL_RT_STREAM", {"status": "1"})
+        time.sleep(0.1)
+        send_ctp(tcp_sock, "OPEN_RT_STREAM", params)
+        packet = CONTROL_FRONT_CAM
+        label = "Switched to FRONT camera"
+        
+    control_sock.sendto(packet, (config.device.drone_ip, config.device.udp_control_port))
+    log(f"{label} (TCP+UDP) to {config.device.drone_ip}")
 
 
 def control_keepalive_loop(stop_event: threading.Event, control_sock: socket.socket, config: AppConfig) -> None:
