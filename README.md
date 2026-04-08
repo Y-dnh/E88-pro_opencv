@@ -138,10 +138,6 @@ The session will close sockets, stop the keepalive loop, and destroy OpenCV wind
 
 `example.mp4` is included as a reference artifact for the expected video output style and general stream result after correct fragment reassembly.
 
-Direct file link:
-
-- [example.mp4](/D:/middle/drone/E88_pro_opencv_python/example.mp4)
-
 What this example is meant to show:
 
 - the expected live-view orientation after the configured rotation path
